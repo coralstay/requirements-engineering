@@ -71,6 +71,8 @@ requirements-engineering/
 │   ├── 01-p1-lifecycle-gore-prioritization-and-traceability.md # [P1] 수명주기·GORE·우선순위·양방향 RTM
 │   ├── 02-p2-promptware-llm-agents-and-autoformalization.md    # [P2] Promptware·LLM RE 경계·자동 형식화
 │   └── 03-verified-bibliography-and-reading-roadmap.md         # 검증된 표준·논문·단행본 서지 대장
+├── ref/                                                        # 공식 공개 원문 로컬 보관함 (.gitignore 격리 · README.md만 추적)
+│   └── README.md                                               # 확보 완료 11종 SHA-256 색인 및 유료·로그인 제한 문헌 안내
 ├── templates/
 │   ├── srs-ears-template.md                                    # 도메인 가정(ASM) + 기능(FR) + 품질(NFR) EARS 표준 템플릿
 │   └── rtm-traceability-template.md                            # Goal ↔ REQ ↔ ADR ↔ Task ↔ Test 양방향 추적성 템플릿
