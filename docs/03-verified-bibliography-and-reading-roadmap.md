@@ -1,6 +1,6 @@
 ---
 title: 03-verified-bibliography-and-reading-roadmap
-description: P0·P1·P2 요구사항 공학 검증 서지 원장 (ISO/IEC/IEEE · IETF RFC · DOI · arXiv · ISBN-13) 및 단계별 학습·적용 로드맵
+description: P0·P1·P2 요구사항 공학 검증 서지 Record (ISO/IEC/IEEE · IETF RFC · DOI · arXiv · ISBN-13) 및 단계별 학습·적용 로드맵
 authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
@@ -8,7 +8,7 @@ created_date: '2026-12-10'
 updated_date: '2026-12-10'
 ---
 
-# `P0 · P1 · P2` 검증된 요구사항 공학 서지 원장 및 학습 로드맵
+# `P0 · P1 · P2` 검증된 요구사항 공학 서지 Record 및 학습 로드맵
 
 > **저작권 및 출처 검증 원칙**: 본 저장소는 유료 표준·상용 단행본의 원문 PDF 사본을 일절 보관하지 않으며, 모든 인용 문헌에 대해 검증된 국제 표준 번호(`ISO/IEC/IEEE`, `RFC`), 학술 식별자(`DOI`, `arXiv`), 또는 도서 식별자(`ISBN-13`, ISO 2108 체크섬 통과)만을 기록합니다.
 

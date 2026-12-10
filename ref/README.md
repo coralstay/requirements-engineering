@@ -1,6 +1,6 @@
 ---
 title: requirements-engineering-ref-index
-description: docs/00~03 인용 원문 로컬 보관함(ref/) 색인 — 공식 공개 원문 11종 무결성 검증 원장 및 유료·로그인 제한 문헌 안내
+description: docs/00~03 인용 원문 로컬 보관함(ref/) 색인 — 공식 공개 원문 11종 무결성 검증 Record 및 유료·로그인 제한 문헌 안내
 authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
