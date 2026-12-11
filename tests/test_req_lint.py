@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # ---
 # title: test_req_lint
 # description: req-lint.py의 EARS 분류·모호어 검출·정량 NFR·양방향 추적성(RTM) 및 CLI 종료 코드를 검증하는 단위 테스트
@@ -6,13 +5,13 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-10'
-# updated_date: '2026-12-10'
+# updated_date: '2026-12-11'
 # ---
 # [왜] 요구사항 린터 자체가 모호어를 놓치거나 이스케이프된 파이프(`\|`)·코드 블록 예시에서 오탐을 내면 상류 명세 게이트로
 #   쓸 수 없으므로 R000~R008 전 규칙과 종료 코드(0/1/2)를 결정론적으로 고정해야 한다.
 # [동작] 준비: 임시 디렉터리에 정상/결함 SRS·RTM 마크다운 픽스처 생성 → 실행: req-lint.py의 main() 및 파서 함수 호출 →
 #   단언: 규칙 코드(R000~R008), JSON 출력 스키마, 종료 코드(0/1/2), 저장소 내 표준 템플릿 통과 여부 검증
-# [확인] 이 파일 자체 — 테스트 18개, 시스템 python3(3.9) unittest 및 pytest 모두 통과.
+# [확인] 이 파일 자체 — 테스트 18개, 시스템 python3(3.9) 및 python3(3.14) unittest·pytest·ruff·source-header 통과.
 # [한계] 실제 외부 이슈 트래커 연동은 없으며 로컬 UTF-8 마크다운 파일 입력만 검증한다.
 
 from __future__ import annotations
@@ -57,15 +56,13 @@ class ReqLintTests(unittest.TestCase):
         self.assertEqual(cells, ["`ASM-001`", "`P0`", "파이프(`|`) 구분자 표", "`TEST-001`"])
 
     def test_03_fenced_code_block_rows_are_ignored(self) -> None:
-        md = "\n".join(
-            [
-                "```markdown",
-                "| FR-999 | P9 | 적절히 빠르게 동작한다 | - |",
-                "```",
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 시스템은 항상 입력 길이를 반드시 검증해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "```markdown\n"
+            "| FR-999 | P9 | 적절히 빠르게 동작한다 | - |\n"
+            "```\n"
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 시스템은 항상 입력 길이를 반드시 검증해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -74,13 +71,11 @@ class ReqLintTests(unittest.TestCase):
             self.assertEqual(rc, 0, msg=out)
 
     def test_04_r000_duplicate_id_detected(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 시스템은 항상 서명을 반드시 검증해야 한다. | `TEST-001` |",
-                "| `FR-001` | `P1` | 시스템은 항상 해시를 반드시 기록해야 한다. | `TEST-002` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 시스템은 항상 서명을 반드시 검증해야 한다. | `TEST-001` |\n"
+            "| `FR-001` | `P1` | 시스템은 항상 해시를 반드시 기록해야 한다. | `TEST-002` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -90,12 +85,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertIn("(R000)", out)
 
     def test_05_r001_invalid_priority_detected(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P3` | 시스템은 항상 서명을 반드시 검증해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P3` | 시스템은 항상 서명을 반드시 검증해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -105,12 +98,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertIn("(R001)", out)
 
     def test_06_r002_missing_modal_verb_detected(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 요청이 들어오면 시스템은 응답을 반환한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 요청이 들어오면 시스템은 응답을 반환한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -120,12 +111,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertIn("(R002)", out)
 
     def test_07_r003_weasel_words_and_untracked_tbd_detected(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 요청할 때 시스템은 적절히 빠르게 응답해야 한다(상한 TBD). | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 요청할 때 시스템은 적절히 빠르게 응답해야 한다(상한 TBD). | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -136,12 +125,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertIn("TBD", out)
 
     def test_08_tracked_tbd_with_question_id_is_allowed(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P1` | 재시도 한도가 초과될 때 시스템은 최대 TBD(Q-11)회까지만 재시도해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P1` | 재시도 한도가 초과될 때 시스템은 최대 TBD(Q-11)회까지만 재시도해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -150,12 +137,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertEqual(rc, 0, msg=out)
 
     def test_09_r004_compound_statement_warns_and_fails_in_strict(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 입력할 때 시스템은 파일을 저장해야 하며 외부 알림을 전송해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 입력할 때 시스템은 파일을 저장해야 하며 외부 알림을 전송해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -167,12 +152,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertEqual(rc_strict, 1)
 
     def test_10_r005_nfr_without_quantitative_metric_fails(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `NFR-001` | `P0` | 시스템은 항상 낮은 지연 시간을 반드시 유지해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `NFR-001` | `P0` | 시스템은 항상 낮은 지연 시간을 반드시 유지해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -182,12 +165,10 @@ class ReqLintTests(unittest.TestCase):
             self.assertIn("(R005)", out)
 
     def test_11_r005_nfr_with_explicit_unmeasurable_reason_passes(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `NFR-001` | `P1` | 계측기가 없을 때 시스템은 추정치 대신 측정 불가 사유를 반드시 기록해야 한다. | `TEST-001` |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `NFR-001` | `P1` | 계측기가 없을 때 시스템은 추정치 대신 측정 불가 사유를 반드시 기록해야 한다. | `TEST-001` |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -204,13 +185,11 @@ class ReqLintTests(unittest.TestCase):
         self.assertEqual(req_lint.classify_ears("대기 상태인 동안 시그널이 발생할 때 시스템은 회수해야 한다."), "Complex")
 
     def test_13_r007_missing_verify_on_p0_fails_but_p2_allows_placeholder(self) -> None:
-        md = "\n".join(
-            [
-                "| ID | 우선순위 | 요구사항 명세 | 검증 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P2` | 테마가 활성화된 경우 시스템은 색상을 표시할 수 있다. | - |",
-                "| `FR-002` | `P0` | 시스템은 항상 서명을 반드시 검증해야 한다. | - |",
-            ]
+        md = (
+            "| ID | 우선순위 | 요구사항 명세 | 검증 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P2` | 테마가 활성화된 경우 시스템은 색상을 표시할 수 있다. | - |\n"
+            "| `FR-002` | `P0` | 시스템은 항상 서명을 반드시 검증해야 한다. | - |"
         )
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "srs.md"
@@ -222,25 +201,21 @@ class ReqLintTests(unittest.TestCase):
             self.assertNotIn("[FR-001]", out)
 
     def test_14_r008_bidirectional_traceability_detects_orphan_and_dangling(self) -> None:
-        srs_md = "\n".join(
-            [
-                "| Goal ID | 상위 목표 |",
-                "| --- | --- |",
-                "| `G-001` | 무결성 보장 |",
-                "",
-                "| ID | 우선순위 | 요구사항 명세 | 상위 목표 | 검증 |",
-                "| --- | --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | 시스템은 항상 해시를 반드시 검사해야 한다. | `G-001` | `TEST-001` |",
-                "| `FR-002` | `P1` | 시스템은 항상 로그를 반드시 남겨야 한다. | `G-001` | `TEST-002` |",
-            ]
+        srs_md = (
+            "| Goal ID | 상위 목표 |\n"
+            "| --- | --- |\n"
+            "| `G-001` | 무결성 보장 |\n"
+            "\n"
+            "| ID | 우선순위 | 요구사항 명세 | 상위 목표 | 검증 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | 시스템은 항상 해시를 반드시 검사해야 한다. | `G-001` | `TEST-001` |\n"
+            "| `FR-002` | `P1` | 시스템은 항상 로그를 반드시 남겨야 한다. | `G-001` | `TEST-002` |"
         )
-        rtm_md = "\n".join(
-            [
-                "| REQ ID | 우선순위 | 상위 목표 | 검증 오라클 |",
-                "| --- | --- | --- | --- |",
-                "| `FR-001` | `P0` | `G-001` | `TEST-001` |",
-                "| `FR-999` | `P1` | `G-999` | - |",
-            ]
+        rtm_md = (
+            "| REQ ID | 우선순위 | 상위 목표 | 검증 오라클 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `FR-001` | `P0` | `G-001` | `TEST-001` |\n"
+            "| `FR-999` | `P1` | `G-999` | - |"
         )
         with tempfile.TemporaryDirectory() as td:
             srs_p = Path(td) / "srs.md"
