@@ -61,7 +61,7 @@ flowchart TD
 
 ### `KAOS` 핵심 실무 규칙 3가지
 1. **`Why` 위로 추적, `How` 아래로 정제**: 어떤 `FR-*`에 대해 “왜?”라고 물으면 반드시 부모 `G-*`가 나와야 하고, `G-*`에 “어떻게?”라고 물으면 자식 `G-*`들의 `AND` 결합(모두 충족 시 부모 달성) 또는 `OR` 대안(설계 선택지 비교 대상)이 나와야 합니다.
-2. **장애물 분석 (*Obstacle Analysis* — 방어적 요구공학의 핵심)**: 행복 경로(Happy Path)만 적지 않고 *“어떤 현실 조건 $O$가 발생하면 목표 $G$가 깨지는가?”*($O \land D \models \neg G$)를 먼저 도출해 `Unwanted Behavior`(`If ... Then ...`) 요구사항으로 변환합니다.
+2. **장애물 분석 (*Obstacle Analysis* — 방어적 요구공학의 핵심)**: 행복 경로(Happy Path)만 적지 않고 *“어떤 현실 조건 $`O`$가 발생하면 목표 $`G`$가 깨지는가?”*($`O \land D \models \neg G`$)를 먼저 도출해 `Unwanted Behavior`(`If ... Then ...`) 요구사항으로 변환합니다.
 3. **단일 에이전트 책임 할당 원칙**: 하나의 최종 리프 요구사항(`Requirement`)은 **오직 하나의 소프트웨어 컴포넌트(또는 단일 인간 역할)** 만으로 관찰·수행 가능해야 합니다. 두 컴포넌트가 동시에 협력해야만 성립하는 문장은 아직 덜 쪼개진 상위 목표(`Goal`)입니다.
 
 ---
@@ -84,9 +84,11 @@ flowchart TD
 
 감각적 논쟁을 끊어야 할 때는 각 기능의 **가치(`Benefit` 1~9) + 미구현 시 손실(`Penalty` 1~9)** 을 **구현 비용(`Cost` 1~9) + 기술 위험(`Risk` 1~9)** 으로 나눈 우선순위 점수를 계산합니다.
 
-$$\text{Priority Score} = \frac{w_B \cdot \text{Benefit} + w_P \cdot \text{Penalty}}{w_C \cdot \text{Cost} + w_R \cdot \text{Risk}}$$
+```math
+\text{Priority Score} = \frac{w_B \cdot \text{Benefit} + w_P \cdot \text{Penalty}}{w_C \cdot \text{Cost} + w_R \cdot \text{Risk}}
+```
 
-*(기본 가중치 $w_B = 2, w_P = 1, w_C = 1, w_R = 0.5$ — 가치는 높고 안 만들었을 때 타격이 크며 구현이 단순·안전한 항목이 자동으로 최상위에 배치됨)*
+*(기본 가중치 $`w_B = 2, w_P = 1, w_C = 1, w_R = 0.5`$ — 가치는 높고 안 만들었을 때 타격이 크며 구현이 단순·안전한 항목이 자동으로 최상위에 배치됨)*
 
 ---
 
