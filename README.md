@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-10'
+updated_date: '2026-12-15'
 ---
 
 # requirements-engineering
@@ -19,8 +19,8 @@ updated_date: '2026-12-10'
 | 항목 | 내용 |
 | :--- | :--- |
 | **1. 왜 필요한가 (`Why`)** | Agent OS 파이프라인(`Backlog.md` 태스크 카드 · SDD 5문서 · 격리 구현)에서 하류 코드 생성이 빨라질수록, 상류 자연어 요구사항의 **모호어(`적절히`·`빠르게`), 환경 가정(`D`)과 기계 명세(`S`)의 혼동, 추적성 단절**이 가장 큰 결함 증폭 원인이 됩니다. 기존 234권 서재에 요구공학 전담 Record가 비어 있어 국제 표준·고전 논문·최신 LLM 연구를 단일 Git 저장소로 정립했습니다. |
-| **2. 어떻게 동작하는가 (`How`)** | ① **지식 계층(`docs/00~03`)**: `P0`(필수 국제 표준·세계/기계 경계·비모호성 구문) ➔ `P1`(수명주기·목표 지향 분해 `GORE`·우선순위·양방향 추적성) ➔ `P2`(`Promptware`·LLM RE 실증 경계·`TLA+` 자동 형식화) 순으로 구조화합니다.<br>② **실행 계층(`req-lint.py` + `templates/`)**: 시스템 Python 3.9 표준 라이브러리만으로 마크다운 표 기반 요구사항(`FR-*`, `NFR-*`, `ASM-*`)을 파싱해 RFC 2119 규범 동사, 금지 모호어, EARS 구문 패턴, 정량 NFR 지표, `Goal ↔ REQ ↔ Test` 양방향 추적성을 결정론적으로 검사합니다. |
-| **3. 무엇으로 확인하는가 (`Verify`)** | • `pytest tests/test_req_lint.py`: 규범 동사·모호어·정량 NFR·EARS 분류·양방향 추적성·CLI 종료 코드(`0`/`1`/`2`) 단위 테스트 전수 통과<br>• `req-lint check templates/srs-ears-template.md --require-trace templates/rtm-traceability-template.md --strict` 종료 코드 `0`<br>• `source-header lint --strict .` 전 파일 헤더·4절 주석 검사 통과 |
+| **2. 어떻게 동작하는가 (`How`)** | ① **지식 계층(`docs/00~03`)**: `P0`(필수 국제 표준·세계/기계 경계·비모호성 구문) ➔ `P1`(수명주기·목표 지향 분해 `GORE`·우선순위·양방향 추적성) ➔ `P2`(`Promptware`·LLM RE 실증 경계·`TLA+` 자동 형식화) 순으로 구조화합니다.<br>② **실행 계층(`req-lint.py` 파사드 + `reqlint/` 6계층 패키지 + `templates/`)**: 시스템 Python 3.9+ 표준 라이브러리만으로 마크다운 표 기반 요구사항(`FR-*`, `NFR-*`, `ASM-*`, `DOM-*`)을 파싱해 RFC 2119/8174 규범 동사, 금지 모호어, EARS 구문 패턴, 정량 NFR 지표, `Goal ↔ REQ ↔ Test` 양방향 추적성 및 구조 무결성(`R000~R009`)을 결정론적으로 검사합니다. |
+| **3. 무엇으로 확인하는가 (`Verify`)** | • `python3 -B -m unittest discover -s tests`: 기본 단위(`test_req_lint.py`), 프로퍼티/회귀(`test_req_lint_pbt.py`), 적대적 경계·아키텍처 회귀(`test_advanced_quality.py`), 모듈 경계 계약(`test_module_contracts.py`), AST 변이·상태기계(`test_mutation_and_stateful.py`), 변성·차등·조합(`test_metamorphic_differential_pairwise.py`), 장애·동시성(`test_fault_and_concurrency.py`), 적합성 함수(`test_architectural_fitness.py`), 보안 회귀(`test_round5_security_regressions.py`) 전수 통과<br>• `req-lint check templates/srs-ears-template.md --require-trace templates/rtm-traceability-template.md --strict` 종료 코드 `0`<br>• `ruff check .`, `cli-audit --strict ./req-lint.py` 및 `source-header lint --strict` 전 파일 헤더·4절 주석 검사 통과 |
 | **4. 적용 경계 및 한계 (`Limit`)** | • 저작권 보호를 위해 유료 국제 표준(`ISO/IEC/IEEE 29148`) 및 단행본(*Software Requirements 3rd Ed.* 등) 원문 PDF는 저장하지 않고, 검증된 서지 식별자(`ISO`·`RFC`·`DOI`·`arXiv`·`ISBN-13`)와 핵심 공학 원리·자체 템플릿만 수록합니다.<br>• `req-lint`는 무-LLM 정적 규칙 검사기이므로 도메인 목표의 비즈니스 타당성(Validation) 자체는 사람이 직접 승인해야 합니다. |
 
 ---
@@ -65,7 +65,16 @@ flowchart LR
 
 ```text
 requirements-engineering/
-├── req-lint.py                                                 # Python 3.9 표준 라이브러리 요구사항·추적성 린터 CLI
+├── pyproject.toml                                              # CWD 독립 Ruff 린트 및 1st-party import 분류 설정
+├── req-lint.py                                                 # Python 3.9+ stdlib 요구사항·추적성 린터 CLI 호환 파사드
+├── reqlint/                                                    # 6계층 Ports & Adapters 패키지 (외부 의존성 0건)
+│   ├── domain/                                                 # 순수 도메인 모델·열거형·값 객체·어휘 SSOT·텍스트 정규화·EARS 분류기
+│   ├── ports/                                                  # 파일 탐색·문서 읽기·리포트 렌더러 프로토콜(PEP 544) 및 경계 예외
+│   ├── parser/                                                 # CommonMark/GFM 블록 스캐너·파이프 표·공용 표 순회·SRS/RTM 파서
+│   ├── rules/                                                  # 문서 전역 규칙·행 단위 전략 규칙(R000~R008)·양방향 추적·엔진·통계
+│   ├── adapters/                                               # TOCTOU/FIFO/`.bak` 격리 방어 POSIX 로컬 파일시스템 어댑터
+│   ├── renderers/                                              # 결정론적 무-ANSI 텍스트·UTF-8 JSON 리포트/오류 렌더러
+│   └── cli/                                                    # CLI 인자 파서·조립 루트(`CliApplication`)·시그널/종료 코드(`ExitCode`)
 ├── docs/
 │   ├── 00-p0-foundational-standards-and-syntax.md              # [P0] 필수 표준·원리·EARS 문법
 │   ├── 01-p1-lifecycle-gore-prioritization-and-traceability.md # [P1] 수명주기·GORE·우선순위·양방향 RTM
@@ -74,10 +83,19 @@ requirements-engineering/
 ├── ref/                                                        # 공식 공개 원문 로컬 보관함 (.gitignore 격리 · README.md만 추적)
 │   └── README.md                                               # 확보 완료 11종 SHA-256 색인 및 유료·로그인 제한 문헌 안내
 ├── templates/
-│   ├── srs-ears-template.md                                    # 도메인 가정(ASM) + 기능(FR) + 품질(NFR) EARS 표준 템플릿
+│   ├── srs-ears-template.md                                    # 도메인 가정(ASM/DOM) + 기능(FR) + 품질(NFR) EARS 표준 템플릿
 │   └── rtm-traceability-template.md                            # Goal ↔ REQ ↔ ADR ↔ Task ↔ Test 양방향 추적성 템플릿
 └── tests/
-    └── test_req_lint.py                                        # 결정론적 단위 테스트 스위트
+    ├── _cli_test_helpers.py                                    # 테스트 공용 파사드 로더·CLI 캡처·해시 스냅샷 헬퍼
+    ├── test_req_lint.py                                        # 기본 결정론적 단위 테스트 스위트
+    ├── test_req_lint_pbt.py                                    # 멱등성·비변이성·경계 회귀 및 프로퍼티 기반 테스트(PBT)
+    ├── test_advanced_quality.py                                # 적대적 엣지케이스(EC-01~EC-31) 및 아키텍처 회귀 스위트
+    ├── test_module_contracts.py                                # 도메인·파서·규칙·렌더러·파사드·CLI 모듈 경계 계약 단위 테스트
+    ├── test_mutation_and_stateful.py                           # 인메모리 AST 변이 테스트(기준 건전성·>=85%) 및 3종 상태기계(SM-1~SM-3)
+    ├── test_metamorphic_differential_pairwise.py               # 변성(MR-1~MR-8) · 차등(DT-1~DT-2) · 2-way Pairwise 조합 테스트
+    ├── test_fault_and_concurrency.py                           # 장애 주입·시그널 카오스(FI-1~FI-9) 및 동시성/TOCTOU(CC-1~CC-3)
+    ├── test_architectural_fitness.py                           # 아키텍처 적합성 함수(FF-0~FF-8: DAG·임포트·순수성·복잡도·성능·격리·RTM·CWD·주석)
+    └── test_round5_security_regressions.py                     # Round 5 보안·유니코드·경로 격리 회귀 테스트 스위트
 ```
 
 ### CLI 사용법 (`req-lint`)
@@ -93,23 +111,24 @@ req-lint check templates/srs-ears-template.md \
   --require-trace templates/rtm-traceability-template.md \
   --strict
 
-# 3) 우선순위(P0/P1/P2) · 유형(FR/NFR/ASM) · EARS 구문 분포 통계 출력 (text 또는 json)
+# 3) 우선순위(P0/P1/P2) · 유형(FR/NFR/ASM/DOM) · EARS 구문 분포 통계 출력 (text 또는 json)
 req-lint stats templates/srs-ears-template.md --format json
 ```
 
-### `req-lint` 검사 규칙 (`R000 ~ R008`)
+### `req-lint` 검사 규칙 (`R000 ~ R009`)
 
 | 코드 | 기본 수준 | 검사 내용 | 근거 표준 · 문헌 |
 | :---: | :---: | :--- | :--- |
-| `R000` | `error` | 요구사항 식별자(`FR-*`, `NFR-*`, `ASM-*`) 중복 정의 차단 | `ISO/IEC/IEEE 29148` Uniqueness |
-| `R001` | `error` | 우선순위 등급(`P0`, `P1`, `P2`) 누락 또는 비표준 등급 차단 | `Wiegers` Priority Triage |
+| `R000` | `error` | 요구사항 식별자(`FR-*`, `NFR-*`, `ASM-*`, `DOM-*`) 및 상위 목표 식별자(`G-*`) 중복 정의 차단 | `ISO/IEC/IEEE 29148` Uniqueness |
+| `R001` | `error` | 우선순위 등급(`P0`, `P1`, `P2`) 누락·비표준 등급 또는 요구사항 명세 본문 공백 차단 | `Wiegers` Priority Triage |
 | `R002` | `error` | `FR-*`·`NFR-*` 문장 내 규범 의무 동사(`MUST`/`SHALL`/`반드시 ~해야 한다` 등) 누락 검출 | `IETF RFC 2119` · `RFC 8174` |
 | `R003` | `error` | 비정량 모호어(`적절히`, `빠르게`, `유연하게`, `및/또는`, `and/or`, 미추적 `TBD` 등) 검출 | `ISO/IEC/IEEE 29148` · `NASA Appendix C` |
 | `R004` | `warning` | 한 요구사항 문장에 복수 독립 의무를 묶은 복합문(`--strict` 시 `error`) | `ISO/IEC/IEEE 29148` Singular |
 | `R005` | `error` | 품질 요구사항(`NFR-*`)에 정량 수치·단위(또는 명시적 `측정 불가` 사유) 누락 검출 | `ISO/IEC/IEEE 29148` Verifiable · `Planguage` |
-| `R006` | `warning` | `EARS` 6대 구문 패턴 미매칭 비정형 문장 경고(`--strict` 시 `error`) | `Mavin et al. (RE'09)` EARS |
+| `R006` | `warning` | `EARS` 6대 구문 패턴 미매칭 비정형 문장 또는 선언·추론 불일치 경고(`--strict` 시 `error`) | `Mavin et al. (RE'09)` EARS |
 | `R007` | `error` | `P0`·`P1` 요구사항의 검증 방법·테스트 식별자(`Verify`) 누락 검출 | `SWEBOK v4.0` V&V |
-| `R008` | `error` | `--require-trace` 지정 시 `SRS ↔ RTM` 양방향 추적 누락(고아 요구사항 · 허상 참조 · Goal/Test 빈칸) 검출 | `ISO/IEC/IEEE 29148` Bidirectional Traceability |
+| `R008` | `error`/`warning` | 고아 상위 목표(`warning`) 및 `--require-trace` 지정 시 `SRS ↔ RTM` 양방향 추적 누락·드리프트(고아/허상 REQ · Goal/Test 빈칸 · priority/goal/verify 불일치) 검출 | `ISO/IEC/IEEE 29148` Bidirectional Traceability |
+| `R009` | `warning` | 구조 무결성 위반(닫히지 않은 코드 펜스·HTML 주석, SRS/RTM 표 열 개수 불일치, 보이지 않는 제어문자 NUL/ZWSP/BiDi 삽입 — `--strict` 시 `error`) | `CommonMark 0.31.2` · `GFM §4.10` |
 
 ## 라이선스
 

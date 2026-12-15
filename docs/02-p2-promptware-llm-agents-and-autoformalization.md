@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-10'
+updated_date: '2026-12-12'
 ---
 
 # [P2] `Promptware` · LLM 에이전트 요구공학의 실증 경계 · 자동 형식화(`Auto-formalization`)
@@ -57,7 +57,7 @@ updated_date: '2026-12-10'
 ```mermaid
 flowchart TD
     NL["사람의 초기 자연어 의도"] -->|"1. 도출 · 장애물 반례 점검 + 사람 승인"| EARS["정준 SRS 명세 (EARS + RFC 2119 + 도메인 가정 D)"]
-    EARS -->|"2. 무-LLM 정적 검증 (req-lint check --strict)"| GATE{"R000~R008<br/>위반 0건?"}
+    EARS -->|"2. 무-LLM 정적 검증 (req-lint check --strict)"| GATE{"R000~R009<br/>위반 0건?"}
     GATE -->|"실패 (exit 1)"| NL
 
     GATE -->|"통과 (exit 0)"| TLA["갈래 A · 상태/동시성 불변식 (TLA+ / Alloy)<br/>Safety(절대 발생 금지 상태) · Liveness(종국적 진행 보장)<br/>+ 돌연변이 버그 주입(Mutation)으로 공허 참 반증"]

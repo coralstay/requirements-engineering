@@ -1,0 +1,21 @@
+# ---
+# title: pyproject
+# description: requirements-engineering 저장소 CWD 독립 Ruff 린트 및 1st-party import 분류 설정
+# authors: [ai-antigravity]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-12'
+# updated_date: '2026-12-12'
+# ---
+
+[tool.ruff]
+target-version = "py39"
+src = ["."]
+
+[tool.ruff.lint.isort]
+known-first-party = ["reqlint", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"req-lint.py" = ["E402", "ERA001"]
+"reqlint/**/*.py" = ["ERA001"]
+"tests/**/*.py" = ["E402", "ERA001"]
