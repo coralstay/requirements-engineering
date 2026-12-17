@@ -434,7 +434,9 @@ class TestAdversarialEdgeCases(unittest.TestCase):
             self.assertIn("cp949_broken.md", stderr_text)
             payload = json.loads(stdout_text)
             self.assertFalse(payload["ok"])
-            self.assertIn("cp949_broken.md", payload["error"])
+            self.assertEqual(payload["verdict"], "FAIL")
+            self.assertEqual(payload["command"], "error")
+            self.assertIn("cp949_broken.md", payload["error"]["message"])
             self.assertEqual(payload["error_path"], str(bad_path))
 
     def test_ec17_non_ascii_digits_rejected(self) -> None:

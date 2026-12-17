@@ -253,7 +253,8 @@ class TestRound5OutputEncodingAndParserRegressions(unittest.TestCase):
         decoded_stdout = completed.stdout.decode("utf-8", errors="strict")
         payload = json.loads(decoded_stdout)
         self.assertFalse(payload["ok"])
-        self.assertIn("bad\\udcffname.md", payload["error"])
+        self.assertEqual(payload["verdict"], "FAIL")
+        self.assertIn("bad\\udcffname.md", payload["error"]["message"])
 
         rendered_error = JsonReportRenderer().render_error("err bad\udcff", error_path="p\udcff.md")
         assert rendered_error is not None

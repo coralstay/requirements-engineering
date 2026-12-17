@@ -59,6 +59,63 @@ from reqlint.renderers import (
 from reqlint.rules import LintEngine
 
 APP_VERSION = "0.2.0"
+MAX_PIPE_STDIN_BYTES = 2 * 1024 * 1024
+_STDIN_BYTE_CHUNK = 65536
+_STDIN_CHAR_CHUNK = 16384
+
+
+class _FixedWidthHelpFormatter(argparse.RawDescriptionHelpFormatter):
+    """환경 변수 COLUMNS와 무관하게 결정론적 도움말 줄바꿈 너비를 고정한다."""
+
+    def __init__(self, prog: str, **kwargs: Any) -> None:
+        kwargs["width"] = 100
+        super().__init__(prog, **kwargs)
+
+
+def _read_bounded_binary_stdin(raw_buffer: Any, *, max_bytes: int, label: str) -> str:
+    byte_chunks: list[bytes] = []
+    total_bytes = 0
+    while True:
+        try:
+            chunk = raw_buffer.read(_STDIN_BYTE_CHUNK)
+        except OSError as exc:
+            raise DocumentReadError(f"{label} 표준입력 읽기 실패: {exc}", source_path="<stdin>") from exc
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > max_bytes:
+            raise DocumentReadError(f"{label} 표준입력이 2 MiB 제한을 초과했습니다", source_path="<stdin>")
+        byte_chunks.append(chunk)
+    try:
+        return b"".join(byte_chunks).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise DocumentReadError(f"{label} 표준입력 UTF-8 디코딩 실패: {exc}", source_path="<stdin>") from exc
+
+
+def _read_bounded_text_stdin(stream: TextIO, *, max_bytes: int, label: str) -> str:
+    text_chunks: list[str] = []
+    total_bytes = 0
+    while True:
+        try:
+            chunk = stream.read(_STDIN_CHAR_CHUNK)
+        except (UnicodeDecodeError, OSError) as exc:
+            raise DocumentReadError(f"{label} 표준입력 읽기 실패: {exc}", source_path="<stdin>") from exc
+        if not chunk:
+            break
+        total_bytes += len(chunk.encode("utf-8", errors="surrogatepass"))
+        if total_bytes > max_bytes:
+            raise DocumentReadError(f"{label} 표준입력이 2 MiB 제한을 초과했습니다", source_path="<stdin>")
+        text_chunks.append(chunk)
+    return "".join(text_chunks)
+
+
+def _read_bounded_stdin(stream: TextIO | None, *, max_bytes: int, label: str) -> str:
+    if stream is None:
+        raise DocumentReadError("표준입력(<stdin>)이 닫혀 있습니다", source_path="<stdin>")
+    raw_buffer = getattr(stream, "buffer", None)
+    if raw_buffer is not None and not isinstance(stream, io.StringIO):
+        return _read_bounded_binary_stdin(raw_buffer, max_bytes=max_bytes, label=label)
+    return _read_bounded_text_stdin(stream, max_bytes=max_bytes, label=label)
 
 
 class _SingleRequireTraceAction(argparse.Action):
@@ -94,7 +151,7 @@ def _create_argument_parser(*, prog: str, description: str, epilog: str = "") ->
         prog=prog,
         description=description,
         epilog=epilog or None,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        formatter_class=_FixedWidthHelpFormatter,
         **_parser_color_kwargs(),
     )
 
@@ -288,11 +345,7 @@ class CliApplication:
             if "-" in resolved:
                 raise ValueError("--from-stdin/--files-from - 와 본문 표준입력('-')은 함께 지정할 수 없습니다")
             stream = self._stdin_stream if self._stdin_stream is not None else sys.stdin
-            if stream is None:
-                raise DocumentReadError("표준입력(<stdin>)이 닫혀 있습니다", source_path="<stdin>")
-            raw_pipe_text = stream.read(2 * 1024 * 1024 + 1)
-            if len(raw_pipe_text.encode("utf-8", errors="surrogatepass")) > 2 * 1024 * 1024:
-                raise ValueError("--from-stdin 표준입력이 2 MiB 제한을 초과했습니다")
+            raw_pipe_text = _read_bounded_stdin(stream, max_bytes=MAX_PIPE_STDIN_BYTES, label="--from-stdin")
             resolved.extend(_parse_pipe_file_list(raw_pipe_text))
         if not resolved:
             raise ValueError("검사할 경로 또는 --from-stdin 파이프 입력이 필요합니다")
@@ -351,12 +404,7 @@ class CliApplication:
 
     def _read_stdin_document(self) -> SourceDocument:
         stream = self._stdin_stream if self._stdin_stream is not None else sys.stdin
-        if stream is None:
-            raise DocumentReadError("표준입력(<stdin>)이 닫혀 있습니다", source_path="<stdin>")
-        try:
-            raw_content = stream.read()
-        except (UnicodeDecodeError, OSError) as exc:
-            raise DocumentReadError(f"표준입력(<stdin>) 읽기 실패: {exc}", source_path="<stdin>") from exc
+        raw_content = _read_bounded_stdin(stream, max_bytes=MAX_PIPE_STDIN_BYTES, label="표준입력(<stdin>)")
         raw_content = raw_content.removeprefix("\ufeff")
         lines = tuple(io.StringIO(raw_content, newline=None).readlines())
         return SourceDocument(source_path="<stdin>", lines=lines)

@@ -541,8 +541,13 @@ class TestRendererEngineAdapterAndCliContracts(unittest.TestCase):
         without_path_raw = json_renderer.render_error("boom", error_path=None)
         assert with_path_raw is not None and without_path_raw is not None
         self.assertIn('\n  "error_path": "bad.md"', with_path_raw)
-        self.assertEqual(json.loads(with_path_raw)["verdict"], "ERROR")
-        self.assertEqual(json.loads(with_path_raw)["items"], [{"message": "boom", "path": "bad.md"}])
+        with_path_payload = json.loads(with_path_raw)
+        self.assertEqual(with_path_payload["verdict"], "FAIL")
+        self.assertEqual(with_path_payload["command"], "error")
+        self.assertEqual(with_path_payload["error"]["code"], "INPUT_ERROR")
+        self.assertEqual(with_path_payload["error"]["message"], "boom")
+        self.assertEqual(with_path_payload["error"]["target"], "bad.md")
+        self.assertEqual(with_path_payload["items"], [{"message": "boom", "path": "bad.md"}])
         self.assertEqual(json.loads(without_path_raw)["items"], [{"message": "boom"}])
         self.assertNotIn("error_path", json.loads(without_path_raw))
 

@@ -82,18 +82,24 @@ class JsonReportRenderer:
         return json.dumps(sanitize_json_value(payload), ensure_ascii=False, indent=2)
 
     def render_error(self, message: str, error_path: str | None = None) -> str | None:
-        """실행 오류를 AE-01 표준 봉투와 하위 호환 오류 필드(`ok=false`, `error`, `error_path`)로 렌더링한다."""
+        """실행 오류를 AE-01·AE-04 표준 오류 봉투(`verdict=FAIL`, 구조화 `error`)와 하위 호환 키로 렌더링한다."""
         error_item: dict[str, object] = {"message": message}
         if error_path is not None:
             error_item["path"] = error_path
         payload: dict[str, object] = {
             "schema_version": PIPE_SCHEMA_VERSION,
             "tool": PIPE_TOOL_NAME,
-            "verdict": "ERROR",
+            "command": "error",
+            "verdict": "FAIL",
             "summary": {"error": message},
             "items": [error_item],
             "ok": False,
-            "error": message,
+            "error": {
+                "code": "INPUT_ERROR",
+                "message": message,
+                "target": error_path,
+                "fix": "입력 경로·인코딩·옵션을 확인한 뒤 `req-lint --help`로 사용법을 점검하세요.",
+            },
         }
         if error_path is not None:
             payload["error_path"] = error_path
