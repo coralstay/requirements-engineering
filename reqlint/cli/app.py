@@ -88,13 +88,15 @@ def _parser_color_kwargs() -> dict[str, Any]:
     return {"color": False} if sys.version_info >= (3, 14) else {}
 
 
-def _create_argument_parser(
-    *,
-    prog: str,
-    description: str,
-) -> argparse.ArgumentParser:
+def _create_argument_parser(*, prog: str, description: str, epilog: str = "") -> argparse.ArgumentParser:
     """Python 3.14+ `argparse` 자동 ANSI 색상을 비활성화하고 3.9~3.14 호환 파서를 생성한다."""
-    return _SafeArgumentParser(prog=prog, description=description, **_parser_color_kwargs())
+    return _SafeArgumentParser(
+        prog=prog,
+        description=description,
+        epilog=epilog or None,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        **_parser_color_kwargs(),
+    )
 
 
 def _write_safe_line(stream: TextIO | None, text: str) -> None:
@@ -126,57 +128,31 @@ def build_parser() -> argparse.ArgumentParser:
     """`req-lint` CLI 인자 파서를 구성한다(`--version`, 전치/후치 `--format`/`--json`, `--allow-empty`, `-` stdin 지원)."""
     parser = _create_argument_parser(
         prog="req-lint",
-        description="ISO/IEC/IEEE 29148 · RFC 2119 · EARS 기반 마크다운 요구사항 및 양방향 추적성(RTM) 린터",
+        description=(
+            "req-lint — ISO/IEC/IEEE 29148 · RFC 2119 · EARS 마크다운 요구사항 및 양방향 추적성(RTM) 린터\n\n"
+            "Examples:\n"
+            "  req-lint stats --json templates/srs-ears-template.md\n"
+            "  source-header status --format ndjson . | req-lint check --from-stdin --strict --json"
+        ),
+        epilog="Exit Codes: 0 통과 | 1 규격 위반 | 2 인자·입력 오류 | 130 SIGINT | 141 SIGPIPE\nEnvironment: NO_COLOR",
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {APP_VERSION}")
-    _add_format_flags(
-        parser,
-        format_dest="global_format",
-        json_dest="global_json",
-        default_value=None,
-        help_text="출력 형식 (기본: text, 서브커맨드 앞/뒤 모두 지정 가능)",
-    )
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {APP_VERSION}")
+    _add_format_flags(parser, format_dest="global_format", json_dest="global_json", default_value=None, help_text="출력 형식 (기본: text)")
     subparsers = parser.add_subparsers(dest="command", required=True)
-
     subparser_kwargs = _parser_color_kwargs()
-    check_parser = subparsers.add_parser(
-        "check",
-        help="SRS 마크다운 표와 선택적 RTM 파일의 정합성을 검사합니다",
-        **subparser_kwargs,
-    )
+    check_parser = subparsers.add_parser("check", help="SRS 마크다운 표와 선택적 RTM 파일의 정합성을 검사합니다", **subparser_kwargs)
     check_parser.add_argument("paths", nargs="*", help="검사할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
-    check_parser.add_argument("--files-from", dest="files_from", default=None, help="표준입력('-') 파이프에서 경로 목록 읽기")
-    check_parser.add_argument(
-        "--require-trace",
-        dest="rtm",
-        default=None,
-        action=_SingleRequireTraceAction,
-        help="양방향 추적성을 대조할 RTM 마크다운 파일 경로",
-    )
+    check_parser.add_argument("--from-stdin", action="store_true", help="표준입력 파이프(줄·JSON·NDJSON)에서 경로 목록 수신")
+    check_parser.add_argument("--files-from", dest="files_from", default=None, help="하위 호환 별칭: 표준입력('-') 파이프에서 경로 읽기")
+    check_parser.add_argument("--require-trace", dest="rtm", default=None, action=_SingleRequireTraceAction, help="양방향 추적성 RTM 파일 경로")
     check_parser.add_argument("--strict", action="store_true", help="경고(warning) 등급도 종료 코드 1 실패로 처리")
-    _add_format_flags(
-        check_parser,
-        format_dest="format",
-        json_dest="subcommand_json",
-        default_value=argparse.SUPPRESS,
-        help_text="출력 형식 (기본: text)",
-    )
-
-    stats_parser = subparsers.add_parser(
-        "stats",
-        help="우선순위(P0/P1/P2) · 유형(FR/NFR/ASM/DOM) · EARS 통계를 집계합니다",
-        **subparser_kwargs,
-    )
+    _add_format_flags(check_parser, format_dest="format", json_dest="subcommand_json", default_value=argparse.SUPPRESS, help_text="출력 형식")
+    stats_parser = subparsers.add_parser("stats", help="우선순위(P0/P1/P2) · 유형(FR/NFR/ASM/DOM) · EARS 통계를 집계합니다", **subparser_kwargs)
     stats_parser.add_argument("paths", nargs="*", help="집계할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
-    stats_parser.add_argument("--files-from", dest="files_from", default=None, help="표준입력('-') 파이프에서 경로 목록 읽기")
+    stats_parser.add_argument("--from-stdin", action="store_true", help="표준입력 파이프(줄·JSON·NDJSON)에서 경로 목록 수신")
+    stats_parser.add_argument("--files-from", dest="files_from", default=None, help="하위 호환 별칭: 표준입력('-') 파이프에서 경로 읽기")
     stats_parser.add_argument("--allow-empty", action="store_true", help="요구사항 0건 입력도 빈 통계(exit 0)로 허용")
-    _add_format_flags(
-        stats_parser,
-        format_dest="format",
-        json_dest="subcommand_json",
-        default_value=argparse.SUPPRESS,
-        help_text="출력 형식 (기본: text)",
-    )
+    _add_format_flags(stats_parser, format_dest="format", json_dest="subcommand_json", default_value=argparse.SUPPRESS, help_text="출력 형식")
     return parser
 
 
@@ -304,21 +280,22 @@ class CliApplication:
 
     def _resolve_input_paths(self, args: argparse.Namespace) -> list[str]:
         files_from = getattr(args, "files_from", None)
+        use_pipe_stdin = bool(getattr(args, "from_stdin", False)) or files_from is not None
         resolved = list(args.paths)
-        if files_from is not None:
-            if files_from != "-":
+        if use_pipe_stdin:
+            if files_from is not None and files_from != "-":
                 raise ValueError("--files-from 옵션은 표준입력('-')만 지원합니다")
             if "-" in resolved:
-                raise ValueError("--files-from - 와 본문 표준입력('-')은 함께 지정할 수 없습니다")
+                raise ValueError("--from-stdin/--files-from - 와 본문 표준입력('-')은 함께 지정할 수 없습니다")
             stream = self._stdin_stream if self._stdin_stream is not None else sys.stdin
             if stream is None:
                 raise DocumentReadError("표준입력(<stdin>)이 닫혀 있습니다", source_path="<stdin>")
             raw_pipe_text = stream.read(2 * 1024 * 1024 + 1)
             if len(raw_pipe_text.encode("utf-8", errors="surrogatepass")) > 2 * 1024 * 1024:
-                raise ValueError("--files-from 표준입력이 2 MiB 제한을 초과했습니다")
+                raise ValueError("--from-stdin 표준입력이 2 MiB 제한을 초과했습니다")
             resolved.extend(_parse_pipe_file_list(raw_pipe_text))
         if not resolved:
-            raise ValueError("검사할 경로 또는 --files-from - 파이프 입력이 필요합니다")
+            raise ValueError("검사할 경로 또는 --from-stdin 파이프 입력이 필요합니다")
         return resolved
 
     def _validate_rtm_argument(self, args: argparse.Namespace, resolved_paths: Sequence[str]) -> Path | None:
