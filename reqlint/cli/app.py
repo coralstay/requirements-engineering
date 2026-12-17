@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -143,7 +144,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="SRS 마크다운 표와 선택적 RTM 파일의 정합성을 검사합니다",
         **subparser_kwargs,
     )
-    check_parser.add_argument("paths", nargs="+", help="검사할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
+    check_parser.add_argument("paths", nargs="*", help="검사할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
+    check_parser.add_argument("--files-from", dest="files_from", default=None, help="표준입력('-') 파이프에서 경로 목록 읽기")
     check_parser.add_argument(
         "--require-trace",
         dest="rtm",
@@ -165,7 +167,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="우선순위(P0/P1/P2) · 유형(FR/NFR/ASM/DOM) · EARS 통계를 집계합니다",
         **subparser_kwargs,
     )
-    stats_parser.add_argument("paths", nargs="+", help="집계할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
+    stats_parser.add_argument("paths", nargs="*", help="집계할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
+    stats_parser.add_argument("--files-from", dest="files_from", default=None, help="표준입력('-') 파이프에서 경로 목록 읽기")
     stats_parser.add_argument("--allow-empty", action="store_true", help="요구사항 0건 입력도 빈 통계(exit 0)로 허용")
     _add_format_flags(
         stats_parser,
@@ -175,6 +178,67 @@ def build_parser() -> argparse.ArgumentParser:
         help_text="출력 형식 (기본: text)",
     )
     return parser
+
+
+def _extract_pipe_path_from_record(record: dict[str, object]) -> str | None:
+    for candidate_key in ("path", "relative_path", "rel_path", "file", "file_path"):
+        value = record.get(candidate_key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _extract_paths_from_pipe_json(parsed: object) -> tuple[str, ...] | None:
+    if not isinstance(parsed, dict):
+        return None
+    for list_key in ("items", "results", "findings"):
+        entries = parsed.get(list_key)
+        if isinstance(entries, list):
+            extracted = [
+                candidate
+                for entry in entries
+                if isinstance(entry, dict)
+                for candidate in (_extract_pipe_path_from_record(entry),)
+                if candidate is not None
+            ]
+            return tuple(dict.fromkeys(extracted))
+    single = _extract_pipe_path_from_record(parsed)
+    return (single,) if single is not None else ()
+
+
+def _parse_single_pipe_path_line(line: str) -> str | None:
+    if not line:
+        return None
+    if not line.startswith("{"):
+        return line
+    try:
+        parsed_line = json.loads(line)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"--files-from NDJSON 파싱 실패: {exc.msg}") from exc
+    if isinstance(parsed_line, dict):
+        return _extract_pipe_path_from_record(parsed_line)
+    return None
+
+
+def _parse_pipe_file_list(raw_text: str) -> tuple[str, ...]:
+    stripped = raw_text.strip()
+    if not stripped:
+        return ()
+    if stripped.startswith("{"):
+        try:
+            parsed = json.loads(stripped)
+        except json.JSONDecodeError:
+            parsed = None
+        extracted = _extract_paths_from_pipe_json(parsed)
+        if extracted is not None:
+            return extracted
+    paths = [
+        candidate
+        for raw_line in raw_text.splitlines()
+        for candidate in (_parse_single_pipe_path_line(raw_line.strip()),)
+        if candidate is not None
+    ]
+    return tuple(dict.fromkeys(paths))
 
 
 def _resolve_output_format(args: argparse.Namespace) -> str:
@@ -228,8 +292,9 @@ class CliApplication:
         renderer = self._renderer_factory(output_format)
 
         try:
-            validated_rtm_path = self._validate_rtm_argument(args)
-            srs_inputs = self._load_srs_inputs(args.paths, validated_rtm_path)
+            resolved_paths = self._resolve_input_paths(args)
+            validated_rtm_path = self._validate_rtm_argument(args, resolved_paths)
+            srs_inputs = self._load_srs_inputs(resolved_paths, validated_rtm_path)
             rtm_rows, rtm_findings = self._load_rtm_inputs(validated_rtm_path)
         except (FileNotFoundError, UnicodeDecodeError, OSError, ValueError) as exc:
             error_path = getattr(exc, "source_path", None)
@@ -237,14 +302,33 @@ class CliApplication:
 
         return self._dispatch_command(args, renderer, srs_inputs, rtm_rows, rtm_findings, validated_rtm_path)
 
-    def _validate_rtm_argument(self, args: argparse.Namespace) -> Path | None:
+    def _resolve_input_paths(self, args: argparse.Namespace) -> list[str]:
+        files_from = getattr(args, "files_from", None)
+        resolved = list(args.paths)
+        if files_from is not None:
+            if files_from != "-":
+                raise ValueError("--files-from 옵션은 표준입력('-')만 지원합니다")
+            if "-" in resolved:
+                raise ValueError("--files-from - 와 본문 표준입력('-')은 함께 지정할 수 없습니다")
+            stream = self._stdin_stream if self._stdin_stream is not None else sys.stdin
+            if stream is None:
+                raise DocumentReadError("표준입력(<stdin>)이 닫혀 있습니다", source_path="<stdin>")
+            raw_pipe_text = stream.read(2 * 1024 * 1024 + 1)
+            if len(raw_pipe_text.encode("utf-8", errors="surrogatepass")) > 2 * 1024 * 1024:
+                raise ValueError("--files-from 표준입력이 2 MiB 제한을 초과했습니다")
+            resolved.extend(_parse_pipe_file_list(raw_pipe_text))
+        if not resolved:
+            raise ValueError("검사할 경로 또는 --files-from - 파이프 입력이 필요합니다")
+        return resolved
+
+    def _validate_rtm_argument(self, args: argparse.Namespace, resolved_paths: Sequence[str]) -> Path | None:
         """`--require-trace` 인자의 빈 문자열 검사 후 `FileDiscoveryPort`에 경로·격리·중복 검증을 위임한다(EC-02, EC-19)."""
         if args.command != "check" or args.rtm is None:
             return None
         raw_rtm = str(args.rtm)
         if not raw_rtm.strip():
             raise ValueError("--require-trace 경로가 비어 있습니다(추적성 검증 우회 차단)")
-        return self._file_discovery.validate_trace_target(raw_rtm, args.paths)
+        return self._file_discovery.validate_trace_target(raw_rtm, resolved_paths)
 
     def _load_srs_inputs(self, raw_paths: Sequence[str], rtm_path: Path | None) -> _AggregatedSrsInputs:
         file_args = [raw_path for raw_path in raw_paths if raw_path != "-"]
