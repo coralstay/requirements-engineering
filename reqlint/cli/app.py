@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 `main()`(76줄·19분기)은 인자 파싱, 경로 제외, 파일 읽기, 예외 처리, 통계/검사 분기, 출력 렌더링을 모두 떠안고
 #   있었고, `--require-trace ""` 우회(EC-02), 중복 `--require-trace`·SRS==RTM·검증 순서 오류(EC-19), `SIGPIPE`/`SIGINT` 미처리
@@ -109,19 +109,31 @@ def _write_safe_line(stream: TextIO | None, text: str) -> None:
         print(encoded_fallback, file=stream)
 
 
+def _add_format_flags(
+    target_parser: argparse.ArgumentParser,
+    *,
+    format_dest: str,
+    json_dest: str,
+    default_value: object,
+    help_text: str,
+) -> None:
+    target_parser.add_argument("--format", dest=format_dest, choices=("text", "json"), default=default_value, help=help_text)
+    target_parser.add_argument("--json", dest=json_dest, action="store_true", default=False, help="RFC 8259 JSON 출력 단축(--format json)")
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """`req-lint` CLI 인자 파서를 구성한다(`--version`, 전치/후치 `--format`, `--allow-empty`, `-` stdin 지원)."""
+    """`req-lint` CLI 인자 파서를 구성한다(`--version`, 전치/후치 `--format`/`--json`, `--allow-empty`, `-` stdin 지원)."""
     parser = _create_argument_parser(
         prog="req-lint",
         description="ISO/IEC/IEEE 29148 · RFC 2119 · EARS 기반 마크다운 요구사항 및 양방향 추적성(RTM) 린터",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {APP_VERSION}")
-    parser.add_argument(
-        "--format",
-        dest="global_format",
-        choices=("text", "json"),
-        default=None,
-        help="출력 형식 (기본: text, 서브커맨드 앞/뒤 모두 지정 가능)",
+    _add_format_flags(
+        parser,
+        format_dest="global_format",
+        json_dest="global_json",
+        default_value=None,
+        help_text="출력 형식 (기본: text, 서브커맨드 앞/뒤 모두 지정 가능)",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -140,11 +152,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="양방향 추적성을 대조할 RTM 마크다운 파일 경로",
     )
     check_parser.add_argument("--strict", action="store_true", help="경고(warning) 등급도 종료 코드 1 실패로 처리")
-    check_parser.add_argument(
-        "--format",
-        choices=("text", "json"),
-        default=argparse.SUPPRESS,
-        help="출력 형식 (기본: text)",
+    _add_format_flags(
+        check_parser,
+        format_dest="format",
+        json_dest="subcommand_json",
+        default_value=argparse.SUPPRESS,
+        help_text="출력 형식 (기본: text)",
     )
 
     stats_parser = subparsers.add_parser(
@@ -154,16 +167,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     stats_parser.add_argument("paths", nargs="+", help="집계할 SRS 마크다운 파일, 디렉터리 또는 표준입력(-)")
     stats_parser.add_argument("--allow-empty", action="store_true", help="요구사항 0건 입력도 빈 통계(exit 0)로 허용")
-    stats_parser.add_argument(
-        "--format",
-        choices=("text", "json"),
-        default=argparse.SUPPRESS,
-        help="출력 형식 (기본: text)",
+    _add_format_flags(
+        stats_parser,
+        format_dest="format",
+        json_dest="subcommand_json",
+        default_value=argparse.SUPPRESS,
+        help_text="출력 형식 (기본: text)",
     )
     return parser
 
 
 def _resolve_output_format(args: argparse.Namespace) -> str:
+    if getattr(args, "subcommand_json", False) or getattr(args, "global_json", False):
+        return "json"
     subcommand_format = getattr(args, "format", None)
     if subcommand_format is not None:
         return str(subcommand_format)

@@ -498,17 +498,53 @@ class TestRendererEngineAdapterAndCliContracts(unittest.TestCase):
         self.assertIsNone(text_renderer.render_error("boom", error_path="bad.md"))
         self.assertIsNone(text_renderer.render_error("boom", error_path=None))
 
+    def test_json_renderer_ae01_pipe_envelope_and_error_path(self) -> None:
+        stats = StatsAggregator().aggregate(
+            [
+                RequirementRow("s.md", 1, "FR-001", "FR", "P0", None, "Ubiquitous", "s", None, "T-1"),
+                RequirementRow("s.md", 2, "FR-002", "FR", "P1", None, "Ubiquitous", "s", None, "T-2"),
+                RequirementRow("s.md", 3, "NFR-001", "NFR", "P2", None, "Optional", "s", None, "-"),
+            ]
+        )
+        findings = (
+            Finding("s.md", 1, "error", "R001", "FR-001", "err1"),
+            Finding("s.md", 2, "error", "R002", "FR-002", "err2"),
+            Finding("s.md", 3, "warning", "R004", "NFR-001", "warn1"),
+        )
         json_renderer = JsonReportRenderer()
         report_json = json_renderer.render_report(LintReport(exit_code=1, strict=False, stats=stats, findings=findings))
         self.assertIn('\n  "ok": false,', report_json)
+        report_payload = json.loads(report_json)
+        self.assertEqual(report_payload["schema_version"], 1)
+        self.assertEqual(report_payload["tool"], "req-lint")
+        self.assertEqual(report_payload["command"], "check")
+        self.assertEqual(report_payload["verdict"], "FAIL")
+        self.assertEqual(report_payload["summary"]["errors"], 2)
+        self.assertEqual(report_payload["summary"]["warnings"], 1)
+        self.assertEqual(report_payload["items"], report_payload["findings"])
+
+        warn_payload = json.loads(
+            json_renderer.render_report(LintReport(exit_code=0, strict=False, stats=stats, findings=(findings[2],)))
+        )
+        self.assertEqual(warn_payload["verdict"], "WARN")
+        pass_payload = json.loads(
+            json_renderer.render_report(LintReport(exit_code=0, strict=False, stats=stats, findings=()))
+        )
+        self.assertEqual(pass_payload["verdict"], "PASS")
+
         stats_json = json_renderer.render_stats(stats)
         self.assertIn('\n  "total_requirements": 3,', stats_json)
+        stats_payload = json.loads(stats_json)
+        self.assertEqual((stats_payload["schema_version"], stats_payload["tool"], stats_payload["verdict"]), (1, "req-lint", "PASS"))
+
         with_path_raw = json_renderer.render_error("boom", error_path="bad.md")
         without_path_raw = json_renderer.render_error("boom", error_path=None)
         assert with_path_raw is not None and without_path_raw is not None
         self.assertIn('\n  "error_path": "bad.md"', with_path_raw)
-        self.assertEqual(json.loads(with_path_raw), {"ok": False, "error": "boom", "error_path": "bad.md"})
-        self.assertEqual(json.loads(without_path_raw), {"ok": False, "error": "boom"})
+        self.assertEqual(json.loads(with_path_raw)["verdict"], "ERROR")
+        self.assertEqual(json.loads(with_path_raw)["items"], [{"message": "boom", "path": "bad.md"}])
+        self.assertEqual(json.loads(without_path_raw)["items"], [{"message": "boom"}])
+        self.assertNotIn("error_path", json.loads(without_path_raw))
 
     def test_engine_and_facade_rtm_label_propagation(self) -> None:
         srs = [RequirementRow("srs.md", 3, "FR-001", "FR", "P0", None, "Ubiquitous", "항상 검증해야 한다.", "G-001", "TEST-001")]
