@@ -1,4 +1,14 @@
 {
-  "include": ["**"],
-  "exclude": ["backlog/**", "ref/**"]
+  "include": [
+    "**"
+  ],
+  "exclude": [
+    "backlog/**",
+    "ref/**",
+    "docs/docsync/facts.v1.json",
+    "docs/docsync/evidence.v1.json",
+    "docs/.legacy/**",
+    "**/.legacy/**",
+    "**/*.legacy"
+  ]
 }
