@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-10'
+updated_date: '2026-12-19'
 ---
 
 # `P0 · P1 · P2` 검증된 요구사항 공학 서지 Record 및 학습 로드맵
@@ -30,7 +30,7 @@ updated_date: '2026-12-10'
 
 | ID | 구분 | 저자 / 기관 (연도) | 공식 제목 | 검증 식별자 (`DOI` · `ISBN-13`) | 공개 접근성 및 핵심 흡수 포인트 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| `RE-P1-01` | 지식 체계 | IEEE Computer Society (`2024`) | *Guide to the Software Engineering Body of Knowledge (`SWEBOK Guide v4.0`)*, Ch.1 *Software Requirements* | `IEEE SWEBOK v4.0` ([computer.org/swebok](https://www.computer.org/education/bodies-of-knowledge/software-engineering)) | 무료 공개 열람본 제공 — 도출·분석·명세·검증·관리 5단계 합의 지식 체계 |
+| `RE-P1-01` | 지식 체계 | IEEE Computer Society (`2026`, Aug) | *Guide to the Software Engineering Body of Knowledge (`SWEBOK Guide V4.0a`)*, Ch.1 *Software Requirements* | `IEEE SWEBOK V4.0a` ([computer.org/swebok](https://www.computer.org/education/bodies-of-knowledge/software-engineering)) | 무료 공개 열람본 제공(로컬 심볼릭 링크 원문 411쪽 일치) — 도출·분석·명세·검증·관리 5단계 합의 지식 체계 |
 | `RE-P1-02` | 전문 커리큘럼 | IREB (`2024`, v4.0) | *CPRE Foundation Level Handbook & Glossary* | `IREB CPRE FL v4.0` ([ireb.org](https://www.ireb.org/)) | 무료 공식 핸드북·용어집 공개 — 실무 요구공학 표준 어휘 및 산출물 경계 |
 | `RE-P1-03` | 학술 고전 | Axel van Lamsweerde (`2001`) | *Goal-Oriented Requirements Engineering: A Guided Tour* (*5th IEEE ISRE'01*, pp. 249–262) | [`DOI: 10.1109/ISRE.2001.948567`](https://doi.org/10.1109/ISRE.2001.948567) | 목표 `AND/OR` 정제, 장애물(`Obstacle`) 반례 분석, 단일 에이전트 책임 할당 |
 | `RE-P1-04` | 심화 원서 | Axel van Lamsweerde (`2009`) | *Requirements Engineering: From System Goals to UML Models to Software Specifications* (Wiley) | `ISBN-13: 978-0470012703` | `KAOS` 방법론 완결판 — 정형 시제 논리와 실무 목표 모델링의 결합 |
@@ -43,7 +43,7 @@ updated_date: '2026-12-10'
 | ID | 구분 | 저자 / 기관 (연도) | 공식 제목 | 검증 식별자 (`arXiv` · `DOI`) | 공개 접근성 및 핵심 흡수 포인트 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | `RE-P2-01` | 동료심사 저널 | Zhenpeng Chen, Chong Wang, Weisong Sun, Xuanzhe Liu, Jie M. Zhang, & Yang Liu (`2025`) | *Promptware Engineering: Software Engineering for Prompt-Enabled Systems* (*ACM TOSEM*) | [`arXiv:2503.02400`](https://arxiv.org/abs/2503.02400) (`CC BY 4.0`) | 프롬프트·에이전트 시스템의 요구사항 명세·테스트·진화 수명주기 정립 |
-| `RE-P2-02` | 체계적 문헌고찰 | Mohammad Amin Zadenoori, Jacek Dąbrowski, Waad Alhoshan, Liping Zhao, & Alessio Ferrari (`2025`) | *Large Language Models (LLMs) for Requirements Engineering (RE): A Systematic Literature Review* | [`arXiv:2509.11446`](https://arxiv.org/abs/2509.11446) | 74편 1차 연구 분석 — 전통 NLP 대비 LLM의 도출·검증·테스트 생성 전환과 한계 |
+| `RE-P2-02` | 예비 문헌고찰 *(Preprint)* | Mohammad Amin Zadenoori, Jacek Dąbrowski, Waad Alhoshan, Liping Zhao, & Alessio Ferrari (`2025`) | *Large Language Models (LLMs) for Requirements Engineering (RE): A Systematic Literature Review* | [`arXiv:2509.11446`](https://arxiv.org/abs/2509.11446) | 74편 1차 연구 분석 *(주의: 원문 p.2에 교차검증 미수행 예비 연구 면책 고지 명시 — 미심사 프리프린트)* |
 | `RE-P2-03` | 교차 과업 실증 | Jacek Dąbrowski, Manjeshwar Aniruddh Mallya, Alessio Ferrari, Mohammad Amin Zadenoori, & Yijun Yu (`2025/2026`) | *Large Language Models for Requirements Engineering: A Cross-Task Empirical Evaluation* | [`arXiv:2608.21531`](https://arxiv.org/abs/2608.21531) | 5대 RE 과업 벤치마크 — 과업별 모델 편차 실증 및 무비판적 단일 LLM 의존 경고 |
 | `RE-P2-04` | 문제 프레임 고전 | Michael Jackson (`2000`) | *Problem Frames: Analysing and Structuring Software Development Problems* (Addison-Wesley) | `ISBN-13: 978-0201596274` | 해결책(아키텍처)으로 곧장 뛰어들기 전 문제 도메인 자체를 정형 프레임으로 분해 |
 

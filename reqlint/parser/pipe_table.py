@@ -5,13 +5,13 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 기존 `_build_header_map`은 `setdefault` 첫 매칭 때문에 `Requirement Type`이 `Requirement Statement`를 하이재킹(EC-09)했고,
 #   외곽 `|` 없는 GFM 표(EC-10, 선행·후행 편측 파이프 대칭 및 선행 파이프 전용 행 끝 이스케이프 `\|` 포함)와 변경 이력 같은
 #   비요구사항 표(EC-25)를 구분하지 못했으며, 성긴 매직 정수 점수(100/90/80/75/60/50)는 비의미 ±1 변이와 동점 충돌을 유발했다.
 #   *클린 소프트웨어*(SRP), *Code Complete 2*(Ch.11 명확한 변수명 · 대칭성), *유닛 테스팅 단위 테스트*(Khorikov),
-#   Papadakis et al.(2019, DOI 10.1016/bs.adcom.2018.03.015), ISO/IEC/IEEE 29119-4:2021(Decision Table/BVA),
+#   ISO/IEC/IEEE 29119-4:2021(Decision Table/BVA),
 #   GitHub Flavored Markdown Spec §4.10(https://github.github.com/gfm/#tables-extension-)에 따라 파이프 토크나이저와
 #   연속 순위(`_HeaderMatchRank`) 기반 `ColumnSchemaResolver`로 정립한다.
 # [동작] `split_pipe_row`(이스케이프 파이프 보존 + 선택적 외곽 파이프 및 끝 `\|` 폴백), `is_separator_row`,
@@ -266,7 +266,7 @@ class ColumnSchemaResolver:
 #   `allow_outer_pipe_optional=True`일 때 선행 `|`로 시작하고 이스케이프 `\|`로 끝나는 행도 선택적 외곽 파이프로 폴백 파싱한다.
 #   관련: tests/test_req_lint.py(test_02), tests/test_req_lint_pbt.py(test_04/pbt_02), tests/test_advanced_quality.py(test_r1_gfm_optional_outer_pipe_symmetry_leading_trailing_and_none), GFM §4.10
 #   개념: 이스케이프 홀짝 상태기계, 단일 패스 토크나이저, 외곽 파이프 대칭 폴백
-# 2 연속 순위(`_HeaderMatchRank`) 기반 헤더 매칭 (EC-09 · Papadakis et al. 2019 · ISO/IEC/IEEE 29119-4)
+# 2 연속 순위(`_HeaderMatchRank`) 기반 헤더 매칭 (EC-09 · ISO/IEC/IEEE 29119-4)
 #   설명: 성긴 매직 정수 대신 연속 `IntEnum` 특이도 순위(`EXACT=5 > HIGH=4 > MEDIUM=3 > LOW=2 > FALLBACK=1 > NONE=0`)와
 #   `(rank, -column_index, role_name)` 결정론적 동점 규칙으로 배정하여 헤더 하이재킹과 비의미 ±1 변이를 동시에 차단한다.
 #   관련: tests/test_advanced_quality.py(EC-09), tests/test_module_contracts.py(test_column_schema_resolver_collisions_partial_scorers_and_known_indices), tests/test_mutation_and_stateful.py(SM-3)

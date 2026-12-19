@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-10'
+updated_date: '2026-12-19'
 ---
 
 # [P0] 요구사항 공학의 불변 기초 · 국제 표준 · 비모호성 구문
@@ -74,12 +74,13 @@ flowchart LR
 | 8 | **정확성** (*Correct*) | 상위 이해관계자 의도 및 도메인 사실과 일치하는가? | 단위(`ms` vs `ns`) 또는 표준 번호 오기재 |
 | 9 | **표준 적합성** (*Conforming*) | 조직의 표준 템플릿(ID·규범 동사·EARS 패턴)을 따르는가? | 자유 산문 문단에 묻혀 ID가 없는 문장 |
 
-### 2.3 요구사항 집합의 5대 속성 (*Characteristics of a Set of Requirements*)
+### 2.3 요구사항 집합의 5대 속성 (*Characteristics of a Set of Requirements*, `ISO/IEC/IEEE 29148:2018` §5.2.6)
 - **완전성(*Complete*)**: 모든 정상·경계·오류 시나리오와 품질 제약을 빠짐없이 덮는가.
 - **일관성(*Consistent*)**: 두 요구사항이 서로 모순되거나 같은 개념에 다른 용어를 쓰지 않는가(용어집 고정).
-- **감당 가능성(*Affordable*)**: 전체 집합을 예산·일정·유지보수 비용(TCO) 안에서 구현할 수 있는가.
-- **유계성(*Bounded*)**: 시스템 범위 바깥(`Out-of-Scope` / `Non-Goals`)이 명시되어 범위 잠식(Scope Creep)을 막는가.
-- **추적 가능성(*Traceable*)**: 상위 기원(`Goal`)과 하위 산출물(`ADR` · `Code` · `Test`)로 양방향 역추적이 가능한가.
+- **실현 가능성(*Feasible*)**: 전체 집합을 기술·예산·일정·운영 제약 안에서 동시에 충족할 수 있는가.
+- **이해 가능성(*Comprehensible*)**: 이해관계자·구현자·검증자가 전체 집합의 관계와 의도를 명확히 이해할 수 있는가.
+- **타당성 확인 가능성(*Able to be validated*)**: 완성된 시스템이 원래 이해관계자 요구와 운용 목적을 충족함을 실증·확인할 수 있는가.
+*(참고: 구판 `29148:2011`의 `Affordable`·`Bounded`는 2018판에서 위 5대 속성으로 개편되었으며, 추적 가능성(`Traceable`)은 §5.2.6 집합 속성이 아니라 §6.5 요구사항 관리 속성으로 별도 규정한다.)*
 
 ---
 

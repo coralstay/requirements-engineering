@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-10'
+updated_date: '2026-12-19'
 ---
 
 # [P1] 수명주기 · 목표 지향 분해(`GORE`) · 우선순위 · 양방향 추적성(`RTM`)
@@ -14,10 +14,10 @@ updated_date: '2026-12-10'
 
 ---
 
-## 1. 요구사항 공학 5단계 수명주기 — `IEEE SWEBOK v4.0` & `IREB CPRE`
+## 1. 요구사항 공학 5단계 수명주기 — `IEEE SWEBOK V4.0a` & `IREB CPRE`
 
 - **근거 문헌**:
-  - IEEE Computer Society, *Guide to the Software Engineering Body of Knowledge (`SWEBOK Guide v4.0`)*, Chapter 1: *Software Requirements* (2024)
+  - IEEE Computer Society, *Guide to the Software Engineering Body of Knowledge (`SWEBOK Guide V4.0a`)*, Chapter 1: *Software Requirements* (Released August 2026)
   - International Requirements Engineering Board (`IREB`), *CPRE Foundation Level Handbook* (v3.x / v4.0)
 
 요구사항 공학은 코딩 직전에 한 번 쓰고 버리는 문서 작업이 아니라, 아래 5개 활동이 피드백 루프로 맞물리는 지속적 제어 과정입니다.

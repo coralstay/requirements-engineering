@@ -5,7 +5,7 @@ authors: [coralstay]
 license: AGPL-3.0-only
 status: draft
 created_date: '2026-12-10'
-updated_date: '2026-12-12'
+updated_date: '2026-12-19'
 ---
 
 # [P2] `Promptware` · LLM 에이전트 요구공학의 실증 경계 · 자동 형식화(`Auto-formalization`)
@@ -33,20 +33,20 @@ updated_date: '2026-12-12'
 ## 2. 요구공학(`RE`)에 LLM을 꽂을 때의 실증 경계 (`2025 ~ 2026` 문헌 근거)
 
 - **근거 문헌**:
-  - Mohammad Amin Zadenoori, Jacek Dąbrowski, Waad Alhoshan, Liping Zhao, & Alessio Ferrari, *"Large Language Models (LLMs) for Requirements Engineering (RE): A Systematic Literature Review"*, `arXiv:2509.11446` (2025, 74편 1차 연구 종합)
-  - Jacek Dąbrowski, Manjeshwar Aniruddh Mallya, Alessio Ferrari, Mohammad Amin Zadenoori, & Yijun Yu, *"Large Language Models for Requirements Engineering: A Cross-Task Empirical Evaluation"*, `arXiv:2608.21531` (2025/2026, 5대 RE 과업 교차 실증)
+  - Mohammad Amin Zadenoori, Jacek Dąbrowski, Waad Alhoshan, Liping Zhao, & Alessio Ferrari, *"Large Language Models (LLMs) for Requirements Engineering (RE): A Systematic Literature Review"*, `arXiv:2509.11446` (2025, 74편 1차 연구 종합; **주의: 원문 p.2에 교차검증 미수행 예비 연구(`preliminary study`) 면책 고지 명시**)
+  - Jacek Dąbrowski, Manjeshwar Aniruddh Mallya, Alessio Ferrari, Mohammad Amin Zadenoori, & Yijun Yu, *"Large Language Models for Requirements Engineering: A Cross-Task Empirical Evaluation"*, `arXiv:2608.21531` (2025/2026; 온라인 피드백 기반 요구사항 분류·명세 생성 및 추적성 링크 식별·설명 평가 — 본문에 `EARS`·`req-lint`·`Touch ID`는 미다룸)
 
-> **핵심 실증 결론**: *“모든 RE 과업을 지배하는 단일 LLM은 존재하지 않으며, 탐색·초안 도출과 최종 정합성 판정을 반드시 분리해야 한다.”*
+> **핵심 실증 결론**: *“모든 RE 과업을 지배하는 단일 LLM은 존재하지 않으며(Dąbrowski et al.), 탐색·초안 도출과 최종 정합성 판정을 반드시 분리해야 한다.”* 아래 표에서 문헌 실증 범위와 `coralstay` 내부 아키텍처 원칙(`EARS`·`req-lint`·`Touch ID`)을 구분해 표기한다.
 
-### RE 과업별 `[LLM 에이전트 보조 vs 결정론적 게이트 vs 인간 최종 승인]` 역할 분담표
+### RE 과업별 `[문헌 실증 범위 vs coralstay 내부 아키텍처 분담표]`
 
-| RE 수명주기 과업 | LLM 투입 효용 (`Zadenoori` · `Dąbrowski`) | 주요 실패 모드 (환각 · 편향 위험) | 권장 아키텍처 (`? 여기에 LLM을 꽂을까 말까?` 해답) |
+| RE 수명주기 과업 | 문헌 실증 범위 (`Zadenoori` 예비 SLR · `Dąbrowski` 교차 실증) | 주요 실패 모드 (환각 · 편향 위험) | `coralstay` 내부 권장 아키텍처 (자체 설계 원칙) |
 | :--- | :--- | :--- | :--- |
-| **① 도출 · 엣지케이스 발굴**<br>(*Elicitation & Obstacle Brainstorming*) | **높음** — 이해관계자 누락 시나리오, 장애물(`Obstacle`), 경계값 반례 초안 도출에 강점 | 실재하지 않는 외부 규정·도메인 제약을 그럴듯하게 지어냄(Plausible Fabrication) | **LLM 보조 허용** (반례·질문 후보 생성기) ➔ 채택 여부는 **사람이 도메인 원전으로 확정** |
-| **② 자유 발화 ➔ `EARS` 초안 변환**<br>(*Specification Drafting*) | **중~높음** — 거친 회의록·아이디어 노트를 구조화 `EARS` 표 초안으로 빠르게 정돈 | 모호어를 교묘히 남기거나 원문에 없던 임의 수치(예: 임의 `100ms` 상한)를 멋대로 발명함 | **LLM 초안 변환 허용** ➔ 직후 **무-LLM `req-lint` 게이트** 통과 + **사람이 수치 승인** |
-| **③ 명세 문법 · 모호어 · ID 중복 검사**<br>(*Syntactic Verification*) | **낮음 (비권장)** — 동일 입력에도 실행마다 판정이 흔들리고 토큰·지연만 낭비됨 | 비결정적 누락(False Negative) 및 불필요한 문체 지적(False Positive) | **LLM 배제 (100% 결정론적 `req-lint` 담당)** |
-| **④ 추적성 링크 후보 탐색**<br>(*Traceability Link Recovery, TLR*) | **조건부 유효** — 대규모 레거시 문서-코드 간 의미적 후보 링크 탐색(`Recall` 향상) | 어휘만 비슷한 무관한 테스트를 연결해 ‘검증 완료’ 착시를 만듦 | 후보 탐색은 **역색인(`Apache Lucene` `BM25`) + LLM 보조**, 확정 링크 무결성 검사는 **`req-lint --require-trace`** |
-| **⑤ 우선순위 · 범위 확정 · 최종 승인**<br>(*Validation & Sign-Off*) | **불가 (위임 금지)** — 책임·예산·비즈니스 손익 감수는 확률 모델의 권한 밖 | 과잉 엔지니어링(Scope Creep) 유인 | **100% 인간 최종 서명 (`Touch ID` `Plan-Approved`)** |
+| **① 도출 · 엣지케이스 발굴**<br>(*Elicitation & Obstacle Brainstorming*) | **초안·분류 보조 유효** (문헌은 피드백 분류·초안 생성을 평가) | 실재하지 않는 외부 규정·도메인 제약을 그럴듯하게 지어냄(Plausible Fabrication) | **LLM 보조 허용** (반례·질문 후보 생성기) ➔ 채택 여부는 **사람이 도메인 원전으로 확정** |
+| **② 자유 발화 ➔ `EARS` 초안 변환**<br>(*Specification Drafting*) | **문서 초안 생성 보조 가능** *(주의: `Dąbrowski`는 `EARS` 구문을 직접 평가하지 않음)* | 모호어를 교묘히 남기거나 원문에 없던 임의 수치(예: 임의 `100ms` 상한)를 멋대로 발명함 | **LLM 초안 변환 허용** ➔ 직후 **무-LLM `req-lint` 게이트** 통과 + **사람이 수치 승인** |
+| **③ 명세 문법 · 모호어 · ID 중복 검사**<br>(*Syntactic Verification*) | **문헌 미평가 (`coralstay` 자체 결정론 원칙)** — 정적 구문·ID 검사는 결정론 파서가 확률 모델보다 우월 | 비결정적 누락(False Negative) 및 불필요한 문체 지적(False Positive) | **LLM 배제 (100% 결정론적 `req-lint` 담당)** |
+| **④ 추적성 링크 후보 탐색**<br>(*Traceability Link Recovery, TLR*) | **조건부 유효 (`Dąbrowski` 추적성 식별·설명 직접 평가)** — 후보 탐색 `Recall` 향상 대비 정밀도 편차 존재 | 어휘만 비슷한 무관한 테스트를 연결해 ‘검증 완료’ 착시를 만듦 | 후보 탐색은 **역색인(`Apache Lucene` `BM25`) + LLM 보조**, 확정 링크 무결성 검사는 **`req-lint --require-trace`** |
+| **⑤ 우선순위 · 범위 확정 · 최종 승인**<br>(*Validation & Sign-Off*) | **거버넌스 경계 (`coralstay` 자체 책임 원칙)** — 책임·예산·손익 판단은 확률 모델 위임 불가 | 과잉 엔지니어링(Scope Creep) 유인 | **100% 인간 최종 서명 (`Touch ID` `Plan-Approved`)** |
 
 ---
 
