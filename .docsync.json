@@ -1,22 +1,33 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "repository": "coralstay/requirements-engineering",
-  "mode": "archive",
+  "project_type": "cli_engine",
+  "mode": "tool",
+  "documents": {
+    "architecture": "docs/GUIDE.md",
+    "cli_contract": "docs/GUIDE.md",
+    "security": "docs/GUIDE.md",
+    "docs_index": "docs/GUIDE.md",
+    "verification": "docs/docsync/VERIFICATION.md",
+    "references": "ref/README.md"
+  },
+  "not_applicable": {
+    "cicd": "원격 지속적 통합 파이프라인(.github/workflows) 없이 로컬 단위·적합성 테스트와 정적 린트 게이트로 검증하는 독립 명령줄 도구 저장소"
+  },
+  "readme_format": {
+    "files": [
+      "README.md",
+      "docs/GUIDE.md"
+    ],
+    "check_summary_card": true,
+    "check_sections": true,
+    "forbid_heading_emoji": true,
+    "check_relative_links": true,
+    "check_tables": true,
+    "max_readme_lines": 220
+  },
   "facts_output": "docs/docsync/facts.v1.json",
   "evidence_output": "docs/docsync/evidence.v1.json",
   "verification_doc": "docs/docsync/VERIFICATION.md",
-  "legacy_dir": "docs/.legacy",
-  "claim_lint": {
-    "files": [
-      "README.md"
-    ],
-    "check_relative_links": true,
-    "check_make_targets": false,
-    "check_format_spec": true
-  },
-  "live_code": {
-    "pyproject_files": [
-      "pyproject.toml"
-    ]
-  }
+  "legacy_dir": "docs/.legacy"
 }
